@@ -1,0 +1,174 @@
+From b82f9f1fe6b909a134ef1d4581f46067fd08ded0 Mon Sep 17 00:00:00 2001
+From: Martin Schitter <ms+git@mur.at>
+Date: Tue, 15 Dec 2026 11:22:06 +0100
+Subject: [PATCH 13/13] configs/board: spacemit_k1: Add OrangePi RV2
+
+Add OrangePi RV2 to the list of Spacemit K1 based RISC-V boards
+recogized by 'product_name' data in TLV EEPROM.
+
+Signed-off-by: Martin Schitter <ms+git@mur.at>
+---
+ arch/riscv/dts/k1-orangepi-rv2-u-boot.dtsi | 124 +++++++++++++++++++++
+ board/spacemit/k1/spl.c                    |   1 +
+ configs/spacemit_k1_defconfig              |   2 +-
+ 3 files changed, 126 insertions(+), 1 deletion(-)
+ create mode 100644 arch/riscv/dts/k1-orangepi-rv2-u-boot.dtsi
+
+diff --git a/arch/riscv/dts/k1-orangepi-rv2-u-boot.dtsi b/arch/riscv/dts/k1-orangepi-rv2-u-boot.dtsi
+new file mode 100644
+index 0000000000..da7a363e59
+--- /dev/null
++++ b/arch/riscv/dts/k1-orangepi-rv2-u-boot.dtsi
+@@ -0,0 +1,124 @@
++// SPDX-License-Identifier: GPL-2.0+ OR MIT
++/*
++ * Copyright (C) 2026 RISCstar Ltd.
++ */
++
++#include "binman.dtsi"
++#include "k1-hdmi-u-boot.dtsi"
++
++/ {
++	memory@0 {
++		device_type = "memory";
++		reg = <0x00000000 0x00000000 0x00000000 0x80000000>;
++	};
++};
++
++&uart0 {
++	bootph-pre-ram;
++};
++
++&osc_32k {
++	bootph-pre-ram;
++};
++
++&vctcxo_1m {
++	bootph-pre-ram;
++};
++
++&vctcxo_3m {
++	bootph-pre-ram;
++};
++
++&vctcxo_24m {
++	bootph-pre-ram;
++};
++
++&syscon_mpmu {
++	bootph-pre-ram;
++};
++
++&pll {
++	bootph-pre-ram;
++};
++
++&syscon_apmu {
++	bootph-pre-ram;
++};
++
++&syscon_apbc {
++	bootph-pre-ram;
++};
++
++&i2c2 {
++	bootph-pre-ram;
++
++	eeprom@50 {
++		bootph-pre-ram;
++	};
++};
++
++/*
++ * The kernel pmic@41 nodes use the standard regulator-* properties only.
++ * The SPL board code looks up the bucks that DDR training depends on by
++ * `regulator-name`, so carry the U-Boot-specific names (vdd_core /
++ * vdd_1v8) here. aldo1 is the vqmmc-supply of sdhci0 and is needed in
++ * SPL as well.
++ */
++&i2c8 {
++	bootph-pre-ram;
++
++	pmic@41 {
++		bootph-pre-ram;
++
++		regulators {
++			buck1 {
++				regulator-name = "vdd_core";
++				bootph-pre-ram;
++			};
++
++			buck3 {
++				regulator-name = "vdd_1v8";
++				bootph-pre-ram;
++			};
++
++			aldo1 {
++				bootph-pre-ram;
++			};
++		};
++	};
++};
++
++&emmc {
++	bootph-pre-ram;
++	max-frequency = <204800000>;
++};
++
++&sdhci0 {
++	bootph-pre-ram;
++	max-frequency = <204800000>;
++};
++
++&binman {
++	u-boot-spl-ddr {
++		type = "section";
++		filename = "u-boot-spl-ddr.bin";
++		pad-byte = <0xff>;
++
++		u-boot-spl {
++		};
++
++#ifndef CONFIG_SPL_SPACEMIT_K1_DDR
++		ddr-fw {
++			type = "blob";
++			filename = "ddr_fw.bin";
++			align = <64>;
++		};
++#endif
++
++		u-boot-any {
++			type = "section";
++			size = <0>;
++			offset = <0>;
++		};
++	};
++};
+diff --git a/board/spacemit/k1/spl.c b/board/spacemit/k1/spl.c
+index 845a4436ea..56b677423c 100644
+--- a/board/spacemit/k1/spl.c
++++ b/board/spacemit/k1/spl.c
+@@ -157,6 +157,7 @@ static const struct {
+ 	{ "k1-x_deb1",          "spacemit/k1-bananapi-f3"   },
+ 	{ "k1-x_milkv-jupiter", "spacemit/k1-milkv-jupiter" },
+ 	{ "m1-x_milkv-jupiter", "spacemit/k1-milkv-jupiter" },
++	{ "x1_orangepi-rv2",    "spacemit/k1-orangepi-rv2"  },
+ };
+ 
+ int read_product_name(char *name, int size)
+diff --git a/configs/spacemit_k1_defconfig b/configs/spacemit_k1_defconfig
+index 20dd26fc38..c64e26ff5a 100644
+--- a/configs/spacemit_k1_defconfig
++++ b/configs/spacemit_k1_defconfig
+@@ -62,7 +62,7 @@ CONFIG_CMD_SPI=y
+ CONFIG_CMD_USB=y
+ CONFIG_OF_UPSTREAM=y
+ CONFIG_OF_BOARD=y
+-CONFIG_OF_LIST="spacemit/k1-bananapi-f3 spacemit/k1-musepi-pro"
++CONFIG_OF_LIST="spacemit/k1-bananapi-f3 spacemit/k1-musepi-pro spacemit/k1-orangepi-rv2"
+ CONFIG_MULTI_DTB_FIT=y
+ CONFIG_ENV_OVERWRITE=y
+ CONFIG_SPL_DM_SEQ_ALIAS=y
+-- 
+2.53.0
+
